@@ -1,275 +1,294 @@
+
 <!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Daikin AC History - theo-d-b1aa8</title>
+  <title>Trạm giám sát công suất</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --bg: #0b1120;
-      --surface: #111827;
-      --surface-2: #1e293b;
-      --border: rgba(148, 163, 184, 0.16);
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-2: #22c55e;
-      --warn: #f59e0b;
-      --err: #ef4444;
-      --radius: 16px;
+      --bg: #0e0f11;
+      --card: #16181c;
+      --card-border: #262930;
+      --chip: #1c1f24;
+      --chip-border: #2d3139;
+      --text: #f3f4f6;
+      --muted: #8b909a;
+      --yellow: #f4c430;
+      --orange: #f97316;
+      --blue: #3b82f6;
+      --grid: rgba(255, 255, 255, 0.06);
     }
 
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-      background:
-        radial-gradient(900px 420px at 15% -5%, rgba(56, 189, 248, 0.14), transparent 60%),
-        radial-gradient(700px 360px at 88% 0%, rgba(34, 197, 94, 0.09), transparent 55%),
-        var(--bg);
+      background: var(--bg);
       color: var(--text);
-      min-height: 100vh;
-      padding: 24px 16px 40px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 16px 14px 36px;
     }
 
-    .container {
-      max-width: 1120px;
+    .app {
+      max-width: 560px;
       margin: 0 auto;
     }
 
-    .topbar {
+    .header {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
+      align-items: baseline;
       justify-content: space-between;
-      gap: 14px;
-      margin-bottom: 18px;
+      gap: 10px;
+      margin-bottom: 14px;
     }
 
-    .brand h1 {
-      margin: 0;
-      font-size: 1.35rem;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-
-    .brand p {
-      margin: 4px 0 0;
-      font-size: 0.86rem;
-      color: var(--muted);
-    }
-
-    .status-pill {
-      display: inline-flex;
+    .title {
+      display: flex;
       align-items: center;
       gap: 8px;
-      padding: 8px 14px;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      font-size: 0.85rem;
-      color: var(--muted);
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
     }
 
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--warn);
-      flex: 0 0 auto;
+    .bolt { color: var(--yellow); }
+
+    .clock {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.85rem;
+      color: var(--muted);
+      white-space: nowrap;
     }
-    .dot.ok { background: var(--accent-2); }
-    .dot.err { background: var(--err); }
 
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
+      gap: 8px;
       margin-bottom: 16px;
     }
 
-    .card {
-      background: rgba(17, 24, 39, 0.9);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px 18px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 10px 10px 9px;
+      min-width: 0;
     }
 
     .kpi-label {
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-    }
-
-    .kpi-value {
-      margin-top: 6px;
-      font-size: 1.45rem;
+      font-size: 0.63rem;
       font-weight: 700;
-      color: var(--text);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .kpi-sub {
+    .kpi-val {
+      margin-top: 6px;
+      font-size: 1.32rem;
+      font-weight: 800;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .c-yellow { color: var(--yellow); }
+    .c-orange { color: var(--orange); }
+    .c-blue   { color: var(--blue); }
+
+    .kpi-unit {
       margin-top: 4px;
-      font-size: 0.78rem;
+      font-size: 0.72rem;
       color: var(--muted);
     }
 
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 14px;
+    .kpi-time {
+      margin-top: 4px;
+      font-size: 0.68rem;
+      color: #6b707a;
+      font-variant-numeric: tabular-nums;
     }
 
-    .range-group {
-      display: inline-flex;
+    .range-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
       flex-wrap: wrap;
-      gap: 6px;
-      background: var(--surface-2);
-      padding: 4px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
+    }
+
+    .range-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-right: 2px;
     }
 
     .range-btn {
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      padding: 7px 12px;
+      background: var(--chip);
+      border: 1px solid var(--chip-border);
+      color: #d1d5db;
       border-radius: 9px;
-      font-size: 0.86rem;
+      padding: 7px 13px;
+      font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s ease;
     }
 
     .range-btn.active {
-      background: var(--accent);
-      color: #06202a;
+      background: var(--yellow);
+      border-color: var(--yellow);
+      color: #111214;
     }
 
-    .controls-right {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 14px 14px 10px;
+      margin-bottom: 14px;
     }
 
-    select, .btn {
-      height: 36px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      padding: 0 12px;
-      font-size: 0.88rem;
-      cursor: pointer;
+    .panel-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #d1d5db;
+      margin: 0 0 10px;
     }
 
-    .btn-primary {
-      background: rgba(56, 189, 248, 0.16);
-      border-color: rgba(56, 189, 248, 0.45);
-      color: #bae6fd;
-      font-weight: 600;
-    }
-
-    .chart-wrap {
+    .chart-box {
       position: relative;
-      height: 410px;
+      height: 210px;
       width: 100%;
     }
 
-    .hint {
-      margin-top: 12px;
-      font-size: 0.82rem;
+    .chart-box.tall {
+      height: 235px;
+    }
+
+    .auth-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 12px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      font-size: 0.78rem;
       color: var(--muted);
     }
 
-    @media (max-width: 860px) {
-      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .chart-wrap { height: 320px; }
+    .auth-bar input {
+      background: var(--chip);
+      border: 1px solid var(--chip-border);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 0.78rem;
+      width: 145px;
     }
+
+    .auth-bar button {
+      background: var(--chip);
+      border: 1px solid var(--chip-border);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .status-msg {
+      margin-left: auto;
+      font-size: 0.75rem;
+    }
+    .status-err { color: #f87171; }
+    .status-ok  { color: #4ade80; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="topbar">
-      <div class="brand">
-        <h1>Daikin AC Telemetry History</h1>
-        <p>Dự án <code>theo-d-b1aa8</code> · Vùng <code>asia-southeast1</code> · Lưu trữ 60 ngày</p>
-      </div>
-      <div class="status-pill">
-        <span id="statusDot" class="dot"></span>
-        <span id="statusText">Đang khởi tạo...</span>
-      </div>
+  <div class="app">
+    <div class="header">
+      <div class="title"><span class="bolt">⚡</span> Trạm giám sát công suất</div>
+      <div id="clockText" class="clock">--:--:-- --/--/----</div>
     </div>
 
     <div class="kpi-grid">
-      <div class="card">
-        <div class="kpi-label">Giá trị hiện tại</div>
-        <div id="kpiLatest" class="kpi-value">--</div>
-        <div id="kpiLatestTime" class="kpi-sub">Chưa có dữ liệu</div>
+      <div class="kpi">
+        <div class="kpi-label">Công suất</div>
+        <div id="kpiPower" class="kpi-val c-yellow">--</div>
+        <div class="kpi-unit">W</div>
+        <div id="kpiPowerTime" class="kpi-time">--:--:--</div>
       </div>
-      <div class="card">
-        <div class="kpi-label">Trung bình</div>
-        <div id="kpiAvg" class="kpi-value">--</div>
-        <div class="kpi-sub">Trong khung đang chọn</div>
+      <div class="kpi">
+        <div class="kpi-label">Điện năng <span id="energyWinLabel">3h</span></div>
+        <div id="kpiEnergy" class="kpi-val c-yellow">--</div>
+        <div class="kpi-unit">kWh</div>
+        <div id="kpiEnergyTime" class="kpi-time">--:--:--</div>
       </div>
-      <div class="card">
-        <div class="kpi-label">Thấp nhất / Cao nhất</div>
-        <div id="kpiMinMax" class="kpi-value">--</div>
-        <div class="kpi-sub">Min – Max</div>
+      <div class="kpi">
+        <div class="kpi-label">Nhiệt độ</div>
+        <div id="kpiTemp" class="kpi-val c-orange">--</div>
+        <div class="kpi-unit">°C</div>
+        <div id="kpiTempTime" class="kpi-time">--:--:--</div>
       </div>
-      <div class="card">
-        <div class="kpi-label">Số mẫu</div>
-        <div id="kpiCount" class="kpi-value">0</div>
-        <div id="kpiStartTs" class="kpi-sub">start_ts: --</div>
+      <div class="kpi">
+        <div class="kpi-label">Độ ẩm</div>
+        <div id="kpiHum" class="kpi-val c-blue">--</div>
+        <div class="kpi-unit">%</div>
+        <div id="kpiHumTime" class="kpi-time">--:--:--</div>
       </div>
     </div>
 
-    <div class="card">
-      <div class="toolbar">
-        <div class="range-group" role="group" aria-label="Khung thời gian">
-          <button class="range-btn" data-range="6h">6h</button>
-          <button class="range-btn active" data-range="24h">24h</button>
-          <button class="range-btn" data-range="7d">7d</button>
-          <button class="range-btn" data-range="60d">Chu kỳ 60d</button>
-        </div>
+    <div class="range-bar">
+      <span class="range-label">Xem biểu đồ:</span>
+      <button class="range-btn" data-hours="1">1 giờ</button>
+      <button class="range-btn active" data-hours="3">3 giờ</button>
+      <button class="range-btn" data-hours="6">6 giờ</button>
+      <button class="range-btn" data-hours="24">24 giờ</button>
+    </div>
 
-        <div class="controls-right">
-          <select id="metricSelect" aria-label="Chọn chỉ số">
-            <option value="temp">Nhiệt độ SHT41 (°C)</option>
-            <option value="power">Công suất (W)</option>
-            <option value="energy">Điện năng (kWh)</option>
-            <option value="humidity">Độ ẩm (%)</option>
-          </select>
-          <button id="reloadBtn" class="btn btn-primary" type="button">Tải lại</button>
-        </div>
-      </div>
+    <div class="auth-bar">
+      <input id="emailInput" type="email" placeholder="Email (nếu bật Auth)" />
+      <input id="passInput" type="password" placeholder="Mật khẩu" />
+      <button id="loginBtn" type="button">Đăng nhập</button>
+      <button id="reloadBtn" type="button">Tải lại</button>
+      <span id="statusMsg" class="status-msg">Đang tải...</span>
+    </div>
 
-      <div class="chart-wrap">
-        <canvas id="historyChart"></canvas>
-      </div>
+    <div class="panel">
+      <h2 id="powerTitle" class="panel-title">Công suất — 3 giờ gần nhất</h2>
+      <div class="chart-box"><canvas id="powerChart"></canvas></div>
+    </div>
 
-      <div class="hint">
-        Nguồn dữ liệu: <code>/daikin/history</code> (khóa epoch giây) và <code>/daikin/history_meta/start_ts</code>.
-      </div>
+    <div class="panel">
+      <h2 id="envTitle" class="panel-title">Nhiệt độ &amp; độ ẩm — 3 giờ gần nhất</h2>
+      <div class="chart-box tall"><canvas id="envChart"></canvas></div>
+    </div>
+
+    <div class="panel">
+      <h2 class="panel-title">Điện năng theo giờ (Hôm nay)</h2>
+      <div class="chart-box"><canvas id="hourlyChart"></canvas></div>
     </div>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
+      getAuth, signInWithEmailAndPassword, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
       getDatabase, ref, query, orderByKey, startAt, get
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    // Thay YOUR_FIREBASE_API_KEY bằng Web API Key mới của bạn (sau khi xoay vòng key đã lộ)
+    // Thay YOUR_FIREBASE_API_KEY bằng Web API Key mới của dự án theo-d-b1aa8
     const firebaseConfig = {
       apiKey: "AIzaSyDlqSOakgq6mrwufGGJSm09VM_zDVkSNdY",
       authDomain: "theo-d-b1aa8.firebaseapp.com",
@@ -278,32 +297,29 @@
     };
 
     const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
     const db = getDatabase(app);
 
-    const METRICS = {
-      temp:     { label: "Nhiệt độ SHT41 (°C)", unit: "°C",  keys: ["temp", "temperature", "sht41_temp", "t"] },
-      power:    { label: "Công suất (W)",        unit: "W",   keys: ["power", "watt", "w", "p"] },
-      energy:   { label: "Điện năng (kWh)",      unit: "kWh", keys: ["energy", "kwh", "energy_kwh"] },
-      humidity: { label: "Độ ẩm (%)",            unit: "%",   keys: ["humidity", "hum", "rh", "h"] }
-    };
+    let hoursWindow = 3;
+    const statusMsg = document.getElementById("statusMsg");
 
-    let currentRange = "24h";
-    let currentMetric = "temp";
-    let rawRecords = [];
-
-    const statusDot = document.getElementById("statusDot");
-    const statusText = document.getElementById("statusText");
-    const metricSelect = document.getElementById("metricSelect");
-    const reloadBtn = document.getElementById("reloadBtn");
-
-    function setStatus(state, text) {
-      statusDot.className = `dot ${state}`;
-      statusText.textContent = text;
+    function setStatus(text, type = "") {
+      statusMsg.textContent = text;
+      statusMsg.className = `status-msg ${type}`;
     }
 
-    function extractValue(obj, metricKey) {
+    function updateClock() {
+      const now = new Date();
+      const time = now.toLocaleTimeString("vi-VN", { hour12: false });
+      const date = now.toLocaleDateString("vi-VN");
+      document.getElementById("clockText").textContent = `${time} ${date}`;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    function pickNum(obj, keys) {
       if (!obj || typeof obj !== "object") return null;
-      for (const k of METRICS[metricKey].keys) {
+      for (const k of keys) {
         if (obj[k] !== undefined && obj[k] !== null && !Number.isNaN(Number(obj[k]))) {
           return Number(obj[k]);
         }
@@ -311,125 +327,175 @@
       return null;
     }
 
-    function getStartEpoch(range, metaStartTs) {
-      const nowSec = Math.floor(Date.now() / 1000);
-      if (range === "6h") return nowSec - 6 * 3600;
-      if (range === "24h") return nowSec - 24 * 3600;
-      if (range === "7d") return nowSec - 7 * 86400;
-      if (metaStartTs && Number(metaStartTs) > 0) return Number(metaStartTs);
-      return nowSec - 60 * 86400;
-    }
+    const baseGrid = { color: "rgba(255,255,255,0.06)" };
+    const tickStyle = { color: "#8b909a", font: { size: 11 } };
 
-    const ctx = document.getElementById("historyChart").getContext("2d");
-    const chart = new Chart(ctx, {
+    const powerChart = new Chart(document.getElementById("powerChart"), {
       type: "line",
       data: {
         labels: [],
         datasets: [{
-          label: METRICS[currentMetric].label,
           data: [],
-          borderColor: "#38bdf8",
-          backgroundColor: "rgba(56, 189, 248, 0.14)",
+          borderColor: "#f4c430",
           borderWidth: 2,
           pointRadius: 0,
-          tension: 0.25,
-          fill: true
+          tension: 0.12,
+          fill: false
         }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        interaction: { mode: "index", intersect: false },
-        plugins: {
-          legend: { labels: { color: "#e2e8f0" } }
-        },
+        plugins: { legend: { display: false } },
         scales: {
-          x: {
-            ticks: { color: "#94a3b8", maxTicksLimit: 10 },
-            grid: { color: "rgba(148, 163, 184, 0.1)" }
+          x: { ticks: { ...tickStyle, maxTicksLimit: 6 }, grid: baseGrid },
+          y: { ticks: tickStyle, grid: baseGrid }
+        }
+      }
+    });
+
+    const envChart = new Chart(document.getElementById("envChart"), {
+      type: "line",
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: "Nhiệt độ",
+            yAxisID: "yTemp",
+            data: [],
+            borderColor: "#f97316",
+            borderWidth: 2,
+            pointRadius: 0,
+            tension: 0.25
           },
+          {
+            label: "Độ ẩm",
+            yAxisID: "yHum",
+            data: [],
+            borderColor: "#3b82f6",
+            borderWidth: 2,
+            pointRadius: 0,
+            stepped: "before"
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { ...tickStyle, maxTicksLimit: 6 }, grid: baseGrid },
+          yTemp: { position: "left", ticks: { color: "#f97316", font: { size: 11 } }, grid: baseGrid },
+          yHum:  { position: "right", ticks: { color: "#3b82f6", font: { size: 11 } }, grid: { drawOnChartArea: false } }
+        }
+      }
+    });
+
+    const hourlyHours = Array.from({ length: 12 }, (_, i) => `${String(i * 2).padStart(2, "0")}h`);
+    const hourlyChart = new Chart(document.getElementById("hourlyChart"), {
+      type: "bar",
+      data: {
+        labels: hourlyHours,
+        datasets: [{
+          data: new Array(12).fill(0),
+          backgroundColor: "#f4c430",
+          borderRadius: { topLeft: 5, topRight: 5 },
+          barThickness: 9
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: tickStyle, grid: { display: false } },
           y: {
-            ticks: { color: "#94a3b8" },
-            grid: { color: "rgba(148, 163, 184, 0.1)" }
+            beginAtZero: true,
+            title: { display: true, text: "kWh", color: "#8b909a", font: { size: 11 } },
+            ticks: tickStyle,
+            grid: baseGrid
           }
         }
       }
     });
 
-    function renderChart() {
-      const cfg = METRICS[currentMetric];
-      const points = rawRecords
-        .map(item => ({ ts: item.ts, val: extractValue(item.data, currentMetric) }))
-        .filter(p => p.val !== null);
+    async function loadData() {
+      setStatus("Đang tải...");
+      document.getElementById("energyWinLabel").textContent = `${hoursWindow}h`;
+      document.getElementById("powerTitle").textContent = `Công suất — ${hoursWindow} giờ gần nhất`;
+      document.getElementById("envTitle").textContent = `Nhiệt độ & độ ẩm — ${hoursWindow} giờ gần nhất`;
 
-      chart.data.labels = points.map(p =>
-        new Date(p.ts * 1000).toLocaleString("vi-VN", { hour12: false })
-      );
-      chart.data.datasets[0].label = cfg.label;
-      chart.data.datasets[0].data = points.map(p => p.val);
-      chart.update();
+      const nowSec = Math.floor(Date.now() / 1000);
+      const startOfDay = new Date();
+      startOfDay.setHours(0, 0, 0, 0);
+      const dayStartSec = Math.floor(startOfDay.getTime() / 1000);
+      const fetchStart = Math.min(nowSec - hoursWindow * 3600, dayStartSec);
 
-      document.getElementById("kpiCount").textContent = String(points.length);
-      if (!points.length) {
-        document.getElementById("kpiLatest").textContent = "--";
-        document.getElementById("kpiAvg").textContent = "--";
-        document.getElementById("kpiMinMax").textContent = "--";
-        document.getElementById("kpiLatestTime").textContent = "Không có mẫu khớp trường";
-        return;
-      }
-
-      const vals = points.map(p => p.val);
-      const latest = points[points.length - 1];
-      const min = Math.min(...vals);
-      const max = Math.max(...vals);
-      const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-
-      document.getElementById("kpiLatest").textContent = `${latest.val.toFixed(2)} ${cfg.unit}`;
-      document.getElementById("kpiAvg").textContent = `${avg.toFixed(2)} ${cfg.unit}`;
-      document.getElementById("kpiMinMax").textContent = `${min.toFixed(1)} – ${max.toFixed(1)}`;
-      document.getElementById("kpiLatestTime").textContent =
-        new Date(latest.ts * 1000).toLocaleString("vi-VN", { hour12: false });
-    }
-
-    async function loadHistory() {
-      setStatus("", "Đang tải dữ liệu...");
       try {
-        let metaStartTs = null;
-        if (currentRange === "60d") {
-          const metaSnap = await get(ref(db, "daikin/history_meta/start_ts"));
-          if (metaSnap.exists()) metaStartTs = metaSnap.val();
-        }
-
-        const startSec = getStartEpoch(currentRange, metaStartTs);
-        document.getElementById("kpiStartTs").textContent =
-          metaStartTs ? `start_ts: ${metaStartTs}` : `start_ts: ${startSec}`;
-
-        const q = query(
-          ref(db, "daikin/history"),
-          orderByKey(),
-          startAt(String(startSec))
-        );
-        const snap = await get(q);
-
-        rawRecords = [];
+        const snap = await get(query(ref(db, "daikin/history"), orderByKey(), startAt(String(fetchStart))));
+        const rows = [];
         if (snap.exists()) {
-          snap.forEach(child => {
-            const ts = Number(child.key);
-            if (!Number.isNaN(ts)) {
-              rawRecords.push({ ts, data: child.val() });
-            }
+          snap.forEach(ch => {
+            const ts = Number(ch.key);
+            if (!Number.isNaN(ts)) rows.push({ ts, data: ch.val() });
           });
-          rawRecords.sort((a, b) => a.ts - b.ts);
+          rows.sort((a, b) => a.ts - b.ts);
         }
 
-        renderChart();
-        const fromStr = rawRecords.length
-          ? new Date(rawRecords[0].ts * 1000).toLocaleDateString("vi-VN")
-          : "—";
-        setStatus("ok", `${rawRecords.length} mẫu (từ ${fromStr})`);
+        const winRows = rows.filter(r => r.ts >= nowSec - hoursWindow * 3600);
+        const fmtTime = ts => new Date(ts * 1000).toLocaleTimeString("vi-VN", { hour12: false });
+
+        const pPts = winRows.map(r => ({ ts: r.ts, v: pickNum(r.data, ["power", "watt", "w", "p"]) })).filter(x => x.v !== null);
+        const tPts = winRows.map(r => ({ ts: r.ts, v: pickNum(r.data, ["temp", "temperature", "sht41_temp", "t"]) })).filter(x => x.v !== null);
+        const hPts = winRows.map(r => ({ ts: r.ts, v: pickNum(r.data, ["humidity", "hum", "rh", "h"]) })).filter(x => x.v !== null);
+
+        const lastP = pPts.at(-1);
+        const lastT = tPts.at(-1);
+        const lastH = hPts.at(-1);
+
+        document.getElementById("kpiPower").textContent = lastP ? Math.round(lastP.v) : "--";
+        document.getElementById("kpiPowerTime").textContent = lastP ? fmtTime(lastP.ts) : "--:--:--";
+        document.getElementById("kpiTemp").textContent = lastT ? lastT.v.toFixed(1) : "--";
+        document.getElementById("kpiTempTime").textContent = lastT ? fmtTime(lastT.ts) : "--:--:--";
+        document.getElementById("kpiHum").textContent = lastH ? Math.round(lastH.v) : "--";
+        document.getElementById("kpiHumTime").textContent = lastH ? fmtTime(lastH.ts) : "--:--:--";
+
+        // Ước tính điện năng trong khung giờ từ công suất trung bình (W * h / 1000)
+        const avgW = pPts.length ? pPts.reduce((s, x) => s + x.v, 0) / pPts.length : 0;
+        const winKwh = (avgW * hoursWindow) / 1000;
+        document.getElementById("kpiEnergy").textContent = pPts.length ? winKwh.toFixed(2) : "--";
+        document.getElementById("kpiEnergyTime").textContent = lastP ? fmtTime(lastP.ts) : "--:--:--";
+
+        powerChart.data.labels = pPts.map(x => fmtTime(x.ts).slice(0, 5));
+        powerChart.data.datasets[0].data = pPts.map(x => x.v);
+        powerChart.update();
+
+        const envLabels = winRows.map(r => fmtTime(r.ts).slice(0, 5));
+        envChart.data.labels = envLabels;
+        envChart.data.datasets[0].data = winRows.map(r => pickNum(r.data, ["temp", "temperature", "sht41_temp", "t"]));
+        envChart.data.datasets[1].data = winRows.map(r => pickNum(r.data, ["humidity", "hum", "rh", "h"]));
+        envChart.update();
+
+        // Gom theo mốc 2h trong ngày hôm nay cho biểu đồ cột
+        const buckets = new Array(12).fill(0);
+        const counts = new Array(12).fill(0);
+        rows.filter(r => r.ts >= dayStartSec).forEach(r => {
+          const w = pickNum(r.data, ["power", "watt", "w", "p"]);
+          if (w === null) return;
+          const hr = new Date(r.ts * 1000).getHours();
+          const idx = Math.floor(hr / 2);
+          buckets[idx] += w;
+          counts[idx] += 1;
+        });
+        hourlyChart.data.datasets[0].data = buckets.map((sum, i) =>
+          counts[i] ? Number(((sum / counts[i]) * 2 / 1000).toFixed(3)) : 0
+        );
+        hourlyChart.update();
+
+        setStatus(`${winRows.length} mẫu`, "status-ok");
       } catch (err) {
         console.error(err);
-        setStatus("err", `Lỗi: ${err.message || "Permission denied"}`);
+        setStatus(err.message || "Permission denied", "status-err");
       }
     }
 
@@ -437,19 +503,25 @@
       btn.addEventListener("click", () => {
         document.querySelectorAll(".range-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
-        currentRange = btn.dataset.range;
-        loadHistory();
+        hoursWindow = Number(btn.dataset.hours);
+        loadData();
       });
     });
 
-    metricSelect.addEventListener("change", () => {
-      currentMetric = metricSelect.value;
-      renderChart();
+    document.getElementById("loginBtn").addEventListener("click", async () => {
+      const email = document.getElementById("emailInput").value.trim();
+      const pass = document.getElementById("passInput").value;
+      if (!email || !pass) return;
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+        loadData();
+      } catch (err) {
+        setStatus(err.message, "status-err");
+      }
     });
 
-    reloadBtn.addEventListener("click", loadHistory);
-
-    loadHistory();
+    document.getElementById("reloadBtn").addEventListener("click", loadData);
+    onAuthStateChanged(auth, () => loadData());
   </script>
 </body>
 </html>
