@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -7,37 +6,270 @@
   <title>Daikin AC History - theo-d-b1aa8</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 16px; }
-    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
-    button, select { background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
-    button.active { background: #0284c7; border-color: #38bdf8; }
-    .card { background: #1e293b; border-radius: 10px; padding: 12px; max-width: 1100px; }
-    .meta { font-size: 13px; color: #94a3b8; margin-left: auto; }
-    canvas { width: 100% !important; height: 420px !important; }
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(900px 420px at 15% -5%, rgba(56, 189, 248, 0.14), transparent 60%),
+        radial-gradient(700px 360px at 88% 0%, rgba(34, 197, 94, 0.09), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 40px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warn);
+      flex: 0 0 auto;
+    }
+    .dot.ok { background: var(--accent-2); }
+    .dot.err { background: var(--err); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: rgba(17, 24, 39, 0.9);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .kpi-value {
+      margin-top: 6px;
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .kpi-sub {
+      margin-top: 4px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .range-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .range-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .range-btn.active {
+      background: var(--accent);
+      color: #06202a;
+    }
+
+    .controls-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    select, .btn {
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 0 12px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #bae6fd;
+      font-weight: 600;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 410px;
+      width: 100%;
+    }
+
+    .hint {
+      margin-top: 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 860px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .chart-wrap { height: 320px; }
+    }
   </style>
 </head>
 <body>
-  <div class="toolbar">
-    <button data-range="6h" class="active">6h</button>
-    <button data-range="24h">24h</button>
-    <button data-range="7d">7d</button>
-    <button data-range="60d">Chu kỳ 60d</button>
-    <select id="metricSelect">
-      <option value="power">Công suất (W)</option>
-      <option value="temp">Nhiệt độ SHT41 (°C)</option>
-      <option value="energy">Điện năng tích lũy (kWh)</option>
-    </select>
-    <button id="reloadBtn">Tải lại</button>
-    <span class="meta" id="statusText">Đang tải...</span>
-  </div>
-  <div class="card">
-    <canvas id="historyChart"></canvas>
+  <div class="container">
+    <div class="topbar">
+      <div class="brand">
+        <h1>Daikin AC Telemetry History</h1>
+        <p>Dự án <code>theo-d-b1aa8</code> · Vùng <code>asia-southeast1</code> · Lưu trữ 60 ngày</p>
+      </div>
+      <div class="status-pill">
+        <span id="statusDot" class="dot"></span>
+        <span id="statusText">Đang khởi tạo...</span>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">Giá trị hiện tại</div>
+        <div id="kpiLatest" class="kpi-value">--</div>
+        <div id="kpiLatestTime" class="kpi-sub">Chưa có dữ liệu</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Trung bình</div>
+        <div id="kpiAvg" class="kpi-value">--</div>
+        <div class="kpi-sub">Trong khung đang chọn</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Thấp nhất / Cao nhất</div>
+        <div id="kpiMinMax" class="kpi-value">--</div>
+        <div class="kpi-sub">Min – Max</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Số mẫu</div>
+        <div id="kpiCount" class="kpi-value">0</div>
+        <div id="kpiStartTs" class="kpi-sub">start_ts: --</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <div class="range-group" role="group" aria-label="Khung thời gian">
+          <button class="range-btn" data-range="6h">6h</button>
+          <button class="range-btn active" data-range="24h">24h</button>
+          <button class="range-btn" data-range="7d">7d</button>
+          <button class="range-btn" data-range="60d">Chu kỳ 60d</button>
+        </div>
+
+        <div class="controls-right">
+          <select id="metricSelect" aria-label="Chọn chỉ số">
+            <option value="temp">Nhiệt độ SHT41 (°C)</option>
+            <option value="power">Công suất (W)</option>
+            <option value="energy">Điện năng (kWh)</option>
+            <option value="humidity">Độ ẩm (%)</option>
+          </select>
+          <button id="reloadBtn" class="btn btn-primary" type="button">Tải lại</button>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <canvas id="historyChart"></canvas>
+      </div>
+
+      <div class="hint">
+        Nguồn dữ liệu: <code>/daikin/history</code> (khóa epoch giây) và <code>/daikin/history_meta/start_ts</code>.
+      </div>
+    </div>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, get, query, orderByKey, startAt } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import {
+      getDatabase, ref, query, orderByKey, startAt, get
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
+    // Thay YOUR_FIREBASE_API_KEY bằng Web API Key mới của bạn (sau khi xoay vòng key đã lộ)
     const firebaseConfig = {
       apiKey: "AIzaSyDlqSOakgq6mrwufGGJSm09VM_zDVkSNdY",
       authDomain: "theo-d-b1aa8.firebaseapp.com",
@@ -48,125 +280,176 @@
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
-    const ctx = document.getElementById("historyChart").getContext("2d");
-    const statusEl = document.getElementById("statusText");
+    const METRICS = {
+      temp:     { label: "Nhiệt độ SHT41 (°C)", unit: "°C",  keys: ["temp", "temperature", "sht41_temp", "t"] },
+      power:    { label: "Công suất (W)",        unit: "W",   keys: ["power", "watt", "w", "p"] },
+      energy:   { label: "Điện năng (kWh)",      unit: "kWh", keys: ["energy", "kwh", "energy_kwh"] },
+      humidity: { label: "Độ ẩm (%)",            unit: "%",   keys: ["humidity", "hum", "rh", "h"] }
+    };
+
+    let currentRange = "24h";
+    let currentMetric = "temp";
+    let rawRecords = [];
+
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
     const metricSelect = document.getElementById("metricSelect");
+    const reloadBtn = document.getElementById("reloadBtn");
 
-    let currentRange = "6h";
-    let rawPoints = [];
+    function setStatus(state, text) {
+      statusDot.className = `dot ${state}`;
+      statusText.textContent = text;
+    }
 
+    function extractValue(obj, metricKey) {
+      if (!obj || typeof obj !== "object") return null;
+      for (const k of METRICS[metricKey].keys) {
+        if (obj[k] !== undefined && obj[k] !== null && !Number.isNaN(Number(obj[k]))) {
+          return Number(obj[k]);
+        }
+      }
+      return null;
+    }
+
+    function getStartEpoch(range, metaStartTs) {
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (range === "6h") return nowSec - 6 * 3600;
+      if (range === "24h") return nowSec - 24 * 3600;
+      if (range === "7d") return nowSec - 7 * 86400;
+      if (metaStartTs && Number(metaStartTs) > 0) return Number(metaStartTs);
+      return nowSec - 60 * 86400;
+    }
+
+    const ctx = document.getElementById("historyChart").getContext("2d");
     const chart = new Chart(ctx, {
       type: "line",
       data: {
         labels: [],
         datasets: [{
-          label: "Công suất (W)",
+          label: METRICS[currentMetric].label,
           data: [],
           borderColor: "#38bdf8",
-          backgroundColor: "rgba(56, 189, 248, 0.15)",
+          backgroundColor: "rgba(56, 189, 248, 0.14)",
           borderWidth: 2,
           pointRadius: 0,
-          tension: 0.2,
+          tension: 0.25,
           fill: true
         }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        animation: false,
         interaction: { mode: "index", intersect: false },
-        scales: {
-          x: { ticks: { color: "#94a3b8", maxTicksLimit: 12 }, grid: { color: "#334155" } },
-          y: { ticks: { color: "#94a3b8" }, grid: { color: "#334155" } }
+        plugins: {
+          legend: { labels: { color: "#e2e8f0" } }
         },
-        plugins: { legend: { labels: { color: "#e2e8f0" } } }
+        scales: {
+          x: {
+            ticks: { color: "#94a3b8", maxTicksLimit: 10 },
+            grid: { color: "rgba(148, 163, 184, 0.1)" }
+          },
+          y: {
+            ticks: { color: "#94a3b8" },
+            grid: { color: "rgba(148, 163, 184, 0.1)" }
+          }
+        }
       }
     });
 
-    function extractValue(item, metric) {
-      if (!item || typeof item !== "object") return null;
-      if (metric === "power") return Number(item.power ?? item.w ?? item.pzem_power ?? NaN);
-      if (metric === "temp") return Number(item.temp ?? item.temperature ?? item.sht41_temp ?? NaN);
-      return Number(item.energy ?? item.kwh ?? item.pzem_energy ?? NaN);
-    }
-
-    function downsample(points, maxPoints = 600) {
-      if (points.length <= maxPoints) return points;
-      const step = Math.ceil(points.length / maxPoints);
-      const out = [];
-      for (let i = 0; i < points.length; i += step) out.push(points[i]);
-      return out;
-    }
-
     function renderChart() {
-      const metric = metricSelect.value;
-      const labelsMap = {
-        power: "Công suất (W)",
-        temp: "Nhiệt độ SHT41 (°C)",
-        energy: "Điện năng tích lũy (kWh)"
-      };
-      const sampled = downsample(rawPoints);
-      chart.data.labels = sampled.map(p => new Date(p.ts * 1000).toLocaleString("vi-VN", { hour12: false }));
-      chart.data.datasets[0].label = labelsMap[metric];
-      chart.data.datasets[0].data = sampled.map(p => {
-        const v = extractValue(p.data, metric);
-        return Number.isFinite(v) ? v : null;
-      });
+      const cfg = METRICS[currentMetric];
+      const points = rawRecords
+        .map(item => ({ ts: item.ts, val: extractValue(item.data, currentMetric) }))
+        .filter(p => p.val !== null);
+
+      chart.data.labels = points.map(p =>
+        new Date(p.ts * 1000).toLocaleString("vi-VN", { hour12: false })
+      );
+      chart.data.datasets[0].label = cfg.label;
+      chart.data.datasets[0].data = points.map(p => p.val);
       chart.update();
+
+      document.getElementById("kpiCount").textContent = String(points.length);
+      if (!points.length) {
+        document.getElementById("kpiLatest").textContent = "--";
+        document.getElementById("kpiAvg").textContent = "--";
+        document.getElementById("kpiMinMax").textContent = "--";
+        document.getElementById("kpiLatestTime").textContent = "Không có mẫu khớp trường";
+        return;
+      }
+
+      const vals = points.map(p => p.val);
+      const latest = points[points.length - 1];
+      const min = Math.min(...vals);
+      const max = Math.max(...vals);
+      const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+
+      document.getElementById("kpiLatest").textContent = `${latest.val.toFixed(2)} ${cfg.unit}`;
+      document.getElementById("kpiAvg").textContent = `${avg.toFixed(2)} ${cfg.unit}`;
+      document.getElementById("kpiMinMax").textContent = `${min.toFixed(1)} – ${max.toFixed(1)}`;
+      document.getElementById("kpiLatestTime").textContent =
+        new Date(latest.ts * 1000).toLocaleString("vi-VN", { hour12: false });
     }
 
     async function loadHistory() {
-      statusEl.textContent = "Đang đọc /daikin/history...";
-      const nowSec = Math.floor(Date.now() / 1000);
-      const rangeSec = { "6h": 6 * 3600, "24h": 24 * 3600, "7d": 7 * 86400, "60d": 60 * 86400 }[currentRange];
-
-      let minTs = nowSec - rangeSec;
-      if (currentRange === "60d") {
-        const metaSnap = await get(ref(db, "daikin/history_meta/start_ts"));
-        if (metaSnap.exists() && Number(metaSnap.val()) > 1700000000) {
-          minTs = Math.max(minTs, Number(metaSnap.val()));
+      setStatus("", "Đang tải dữ liệu...");
+      try {
+        let metaStartTs = null;
+        if (currentRange === "60d") {
+          const metaSnap = await get(ref(db, "daikin/history_meta/start_ts"));
+          if (metaSnap.exists()) metaStartTs = metaSnap.val();
         }
+
+        const startSec = getStartEpoch(currentRange, metaStartTs);
+        document.getElementById("kpiStartTs").textContent =
+          metaStartTs ? `start_ts: ${metaStartTs}` : `start_ts: ${startSec}`;
+
+        const q = query(
+          ref(db, "daikin/history"),
+          orderByKey(),
+          startAt(String(startSec))
+        );
+        const snap = await get(q);
+
+        rawRecords = [];
+        if (snap.exists()) {
+          snap.forEach(child => {
+            const ts = Number(child.key);
+            if (!Number.isNaN(ts)) {
+              rawRecords.push({ ts, data: child.val() });
+            }
+          });
+          rawRecords.sort((a, b) => a.ts - b.ts);
+        }
+
+        renderChart();
+        const fromStr = rawRecords.length
+          ? new Date(rawRecords[0].ts * 1000).toLocaleDateString("vi-VN")
+          : "—";
+        setStatus("ok", `${rawRecords.length} mẫu (từ ${fromStr})`);
+      } catch (err) {
+        console.error(err);
+        setStatus("err", `Lỗi: ${err.message || "Permission denied"}`);
       }
-
-      const histQuery = query(
-        ref(db, "daikin/history"),
-        orderByKey(),
-        startAt(String(minTs))
-      );
-
-      const snap = await get(histQuery);
-      rawPoints = [];
-      if (snap.exists()) {
-        snap.forEach(child => {
-          const ts = Number(child.key);
-          if (Number.isFinite(ts)) {
-            rawPoints.push({ ts, data: child.val() });
-          }
-        });
-        rawPoints.sort((a, b) => a.ts - b.ts);
-      }
-
-      statusEl.textContent = `${rawPoints.length} mẫu (từ ${new Date(minTs * 1000).toLocaleString("vi-VN", { hour12: false })})`;
-      renderChart();
     }
 
-    document.querySelectorAll("button[data-range]").forEach(btn => {
+    document.querySelectorAll(".range-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll("button[data-range]").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".range-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         currentRange = btn.dataset.range;
-        loadHistory().catch(err => { statusEl.textContent = `Lỗi: ${err.message}`; });
+        loadHistory();
       });
     });
 
-    metricSelect.addEventListener("change", renderChart);
-    document.getElementById("reloadBtn").addEventListener("click", () => {
-      loadHistory().catch(err => { statusEl.textContent = `Lỗi: ${err.message}`; });
+    metricSelect.addEventListener("change", () => {
+      currentMetric = metricSelect.value;
+      renderChart();
     });
 
-    loadHistory().catch(err => {
-      statusEl.textContent = `Lỗi: ${err.message}`;
-    });
+    reloadBtn.addEventListener("click", loadHistory);
+
+    loadHistory();
   </script>
 </body>
 </html>
