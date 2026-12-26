@@ -17,7 +17,9 @@
       --yellow: #f4c430;
       --orange: #f97316;
       --blue: #3b82f6;
-      --grid: rgba(255, 255, 255, 0.06);
+      --green: #34d399;
+      --cyan: #22d3ee;
+      --purple: #a78bfa;
     }
 
     * { box-sizing: border-box; }
@@ -30,7 +32,7 @@
       padding: 16px 14px 36px;
     }
 
-    .app { max-width: 560px; margin: 0 auto; }
+    .app { max-width: 600px; margin: 0 auto; }
 
     .header {
       display: flex;
@@ -44,7 +46,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 1.35rem;
+      font-size: 1.3rem;
       font-weight: 700;
     }
 
@@ -61,7 +63,11 @@
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 8px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 480px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     .kpi {
@@ -73,7 +79,7 @@
     }
 
     .kpi-label {
-      font-size: 0.63rem;
+      font-size: 0.65rem;
       font-weight: 700;
       text-transform: uppercase;
       color: var(--muted);
@@ -84,7 +90,7 @@
 
     .kpi-val {
       margin-top: 6px;
-      font-size: 1.32rem;
+      font-size: 1.25rem;
       font-weight: 800;
       line-height: 1.05;
       font-variant-numeric: tabular-nums;
@@ -93,6 +99,9 @@
     .c-yellow { color: var(--yellow); }
     .c-orange { color: var(--orange); }
     .c-blue   { color: var(--blue); }
+    .c-green  { color: var(--green); }
+    .c-cyan   { color: var(--cyan); }
+    .c-purple { color: var(--purple); }
 
     .kpi-unit, .kpi-time {
       margin-top: 4px;
@@ -105,7 +114,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       flex-wrap: wrap;
     }
 
@@ -132,7 +141,7 @@
       background: var(--card);
       border: 1px solid var(--card-border);
       border-radius: 14px;
-      padding: 14px 14px 10px;
+      padding: 14px 14px 12px;
       margin-bottom: 14px;
     }
 
@@ -184,6 +193,49 @@
     .status-msg { margin-left: auto; font-size: 0.75rem; }
     .status-err { color: #f87171; }
     .status-ok  { color: #4ade80; }
+
+    .rate-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .rate-row input {
+      width: 105px;
+      background: var(--chip);
+      border: 1px solid var(--chip-border);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cost-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cost-table th,
+    .cost-table td {
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--card-border);
+      text-align: left;
+    }
+
+    .cost-table th { color: var(--muted); font-weight: 600; }
+
+    .cost-table td:last-child,
+    .cost-table th:last-child {
+      text-align: right;
+      color: var(--yellow);
+      font-weight: 700;
+    }
   </style>
 </head>
 <body>
@@ -196,15 +248,9 @@
     <div class="kpi-grid">
       <div class="kpi">
         <div class="kpi-label">Công suất</div>
-        <div id="kpiPower" class="kpi-val c-yellow">--</div>
+        <div id="kpiPowerW" class="kpi-val c-yellow">--</div>
         <div class="kpi-unit">W</div>
         <div id="kpiPowerTime" class="kpi-time">--:--:--</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">Điện năng <span id="energyWinLabel">3h</span></div>
-        <div id="kpiEnergy" class="kpi-val c-yellow">--</div>
-        <div class="kpi-unit">kWh</div>
-        <div id="kpiEnergyTime" class="kpi-time">--:--:--</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Nhiệt độ</div>
@@ -217,6 +263,30 @@
         <div id="kpiHum" class="kpi-val c-blue">--</div>
         <div class="kpi-unit">%</div>
         <div id="kpiHumTime" class="kpi-time">--:--:--</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Điện áp</div>
+        <div id="kpiVolt" class="kpi-val c-green">--</div>
+        <div class="kpi-unit">V</div>
+        <div id="kpiVoltTime" class="kpi-time">--:--:--</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Dòng điện</div>
+        <div id="kpiCurr" class="kpi-val c-cyan">--</div>
+        <div class="kpi-unit">A</div>
+        <div id="kpiCurrTime" class="kpi-time">--:--:--</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Tần số</div>
+        <div id="kpiFreq" class="kpi-val c-purple">--</div>
+        <div class="kpi-unit">Hz</div>
+        <div id="kpiFreqTime" class="kpi-time">--:--:--</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Điện năng hôm nay</div>
+        <div id="kpiEnergyToday" class="kpi-val c-yellow">--</div>
+        <div class="kpi-unit">kWh (từ 00:00)</div>
+        <div id="kpiEnergyTime" class="kpi-time">--:--:--</div>
       </div>
     </div>
 
@@ -247,8 +317,38 @@
     </div>
 
     <div class="panel">
-      <h2 class="panel-title">Điện năng theo giờ (Hôm nay)</h2>
-      <div class="chart-box"><canvas id="hourlyChart"></canvas></div>
+      <h2 class="panel-title">Điện năng theo ngày</h2>
+      <div class="chart-box"><canvas id="dailyChart"></canvas></div>
+    </div>
+
+    <div class="panel">
+      <h2 class="panel-title">Bảng tính tiền điện (3.000 đ/kWh)</h2>
+      <div class="rate-row">
+        <label for="rateInput">Đơn giá (đ/kWh):</label>
+        <input id="rateInput" type="number" step="50" value="3000" />
+        <span>(mặc định 3.000 đ/kWh, chưa gồm VAT/phụ phí)</span>
+      </div>
+      <table class="cost-table">
+        <thead>
+          <tr>
+            <th>Mốc</th>
+            <th>Điện năng</th>
+            <th>Thành tiền</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Hôm nay (cộng dồn từ 00:00)</td>
+            <td id="costDayKwh">--</td>
+            <td id="costDayVnd">--</td>
+          </tr>
+          <tr>
+            <td>Ước tính 30 ngày</td>
+            <td id="costMonthKwh">--</td>
+            <td id="costMonthVnd">--</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </div>
 
@@ -257,13 +357,17 @@
     import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getDatabase, ref, query, orderByKey, startAt, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    // DÁN API KEY CỦA BẠN VÀO DÒNG apiKey DƯỚI ĐÂY
+    // =========================================================================
+    // 👇 DÁN WEB API KEY CỦA BẠN VÀO DÒNG apiKey DƯỚI ĐÂY (TRONG DẤU NGOẶC KÉP)
+    // Lấy tại: Firebase Console -> Project settings -> General -> Your apps
+    // =========================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyDlqSOakgq6mrwufGGJSm09VM_zDVkSNdY",
       authDomain: "theo-d-b1aa8.firebaseapp.com",
       databaseURL: "https://theo-d-b1aa8-default-rtdb.asia-southeast1.firebasedatabase.app",
       projectId: "theo-d-b1aa8"
     };
+    // =========================================================================
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -273,9 +377,14 @@
     const ENERGY_KEYS = ["energy_kwh", "energy", "kwh", "wh"];
     const TEMP_KEYS = ["temp_c", "temperature_c", "sht41_temp", "temp", "temperature", "t"];
     const HUM_KEYS = ["humidity_rh", "humidity", "hum", "rh", "h"];
+    const VOLT_KEYS = ["voltage", "voltage_v", "volt", "v"];
+    const CURR_KEYS = ["current", "current_a", "amp", "a", "i"];
+    const FREQ_KEYS = ["frequency_hz", "freq_hz", "frequency", "freq", "hz"];
 
     let hoursWindow = 3;
+    let latestDayKwh = 0;
     const statusMsg = document.getElementById("statusMsg");
+    const rateInput = document.getElementById("rateInput");
 
     function setStatus(text, type = "") {
       statusMsg.textContent = text;
@@ -299,6 +408,29 @@
       }
       return null;
     }
+
+    function dayKeyFromTs(ts) {
+      const d = new Date(ts * 1000);
+      const dd = String(d.getDate()).padStart(2, "0");
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      return `${dd}/${mm}`;
+    }
+
+    const fmtVnd = v => `${Math.round(v).toLocaleString("vi-VN")} đ`;
+
+    function updateCostTable(dayKwh) {
+      latestDayKwh = Number(dayKwh) || 0;
+      const rate = Math.max(0, Number(rateInput.value) || 0);
+      const monthKwh = latestDayKwh * 30;
+
+      document.getElementById("costDayKwh").textContent = `${latestDayKwh.toFixed(3)} kWh`;
+      document.getElementById("costDayVnd").textContent = fmtVnd(latestDayKwh * rate);
+
+      document.getElementById("costMonthKwh").textContent = `${monthKwh.toFixed(1)} kWh`;
+      document.getElementById("costMonthVnd").textContent = fmtVnd(monthKwh * rate);
+    }
+
+    rateInput.addEventListener("input", () => updateCostTable(latestDayKwh));
 
     const baseGrid = { color: "rgba(255,255,255,0.06)" };
     const tickStyle = { color: "#8b909a", font: { size: 11 } };
@@ -338,16 +470,41 @@
       }
     });
 
-    const hourlyChart = new Chart(document.getElementById("hourlyChart"), {
+    const dailyChart = new Chart(document.getElementById("dailyChart"), {
       type: "bar",
       data: {
-        labels: Array.from({ length: 12 }, (_, i) => `${String(i * 2).padStart(2, "0")}h`),
-        datasets: [{ data: new Array(12).fill(0), backgroundColor: "#f4c430", borderRadius: { topLeft: 5, topRight: 5 }, barThickness: 9 }]
+        labels: [],
+        datasets: [
+          {
+            label: "Điện năng (kWh)",
+            data: [],
+            backgroundColor: [],
+            borderRadius: { topLeft: 6, topRight: 6 },
+            maxBarThickness: 28
+          },
+          {
+            type: "line",
+            label: "TB các ngày trước",
+            data: [],
+            borderColor: "#38bdf8",
+            borderDash: [5, 5],
+            borderWidth: 1.8,
+            pointRadius: 0,
+            tension: 0
+          }
+        ]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
+        plugins: {
+          legend: { display: true, labels: { color: "#9ca3af", boxWidth: 12, font: { size: 11 } } },
+          tooltip: {
+            callbacks: {
+              label: ctx => `${ctx.dataset.label}: ${Number(ctx.raw).toFixed(3)} kWh`
+            }
+          }
+        },
         scales: {
           x: { ticks: tickStyle, grid: { display: false } },
           y: { beginAtZero: true, ticks: tickStyle, grid: baseGrid }
@@ -357,7 +514,6 @@
 
     async function loadData() {
       setStatus("Đang tải...");
-      document.getElementById("energyWinLabel").textContent = `${hoursWindow}h`;
       document.getElementById("powerTitle").textContent = `Công suất — ${hoursWindow} giờ gần nhất`;
       document.getElementById("envTitle").textContent = `Nhiệt độ & độ ẩm — ${hoursWindow} giờ gần nhất`;
 
@@ -365,7 +521,7 @@
       const startOfDay = new Date();
       startOfDay.setHours(0, 0, 0, 0);
       const dayStartSec = Math.floor(startOfDay.getTime() / 1000);
-      const fetchStart = Math.min(nowSec - hoursWindow * 3600, dayStartSec);
+      const fetchStart = nowSec - 30 * 86400;
 
       try {
         const snap = await get(query(ref(db, "daikin/history"), orderByKey(), startAt(String(fetchStart))));
@@ -384,24 +540,34 @@
         const pPts = winRows.map(r => ({ ts: r.ts, v: pickNum(r.data, POWER_KEYS) })).filter(x => x.v !== null);
         const tPts = winRows.map(r => ({ ts: r.ts, v: pickNum(r.data, TEMP_KEYS) })).filter(x => x.v !== null);
         const hPts = winRows.map(r => ({ ts: r.ts, v: pickNum(r.data, HUM_KEYS) })).filter(x => x.v !== null);
-        const ePts = winRows.map(r => ({ ts: r.ts, v: pickNum(r.data, ENERGY_KEYS) })).filter(x => x.v !== null);
+        const vPts = winRows.map(r => ({ ts: r.ts, v: pickNum(r.data, VOLT_KEYS) })).filter(x => x.v !== null);
+        const cPts = winRows.map(r => ({ ts: r.ts, v: pickNum(r.data, CURR_KEYS) })).filter(x => x.v !== null);
+        const fPts = winRows.map(r => ({ ts: r.ts, v: pickNum(r.data, FREQ_KEYS) })).filter(x => x.v !== null);
 
         const lastP = pPts.at(-1);
         const lastT = tPts.at(-1);
         const lastH = hPts.at(-1);
-        const lastE = ePts.at(-1);
+        const lastV = vPts.at(-1);
+        const lastC = cPts.at(-1);
+        const lastF = fPts.at(-1);
 
-        document.getElementById("kpiPower").textContent = lastP ? Math.round(lastP.v) : "--";
+        document.getElementById("kpiPowerW").textContent = lastP ? Math.round(lastP.v) : "--";
         document.getElementById("kpiPowerTime").textContent = lastP ? fmtTime(lastP.ts) : "--:--:--";
+
         document.getElementById("kpiTemp").textContent = lastT ? lastT.v.toFixed(1) : "--";
         document.getElementById("kpiTempTime").textContent = lastT ? fmtTime(lastT.ts) : "--:--:--";
+
         document.getElementById("kpiHum").textContent = lastH ? Math.round(lastH.v) : "--";
         document.getElementById("kpiHumTime").textContent = lastH ? fmtTime(lastH.ts) : "--:--:--";
 
-        const avgW = pPts.length ? pPts.reduce((s, x) => s + x.v, 0) / pPts.length : 0;
-        const winKwh = lastE ? lastE.v : (avgW * hoursWindow) / 1000;
-        document.getElementById("kpiEnergy").textContent = (lastE || pPts.length) ? winKwh.toFixed(2) : "--";
-        document.getElementById("kpiEnergyTime").textContent = lastE ? fmtTime(lastE.ts) : (lastP ? fmtTime(lastP.ts) : "--:--:--");
+        document.getElementById("kpiVolt").textContent = lastV ? lastV.v.toFixed(1) : "--";
+        document.getElementById("kpiVoltTime").textContent = lastV ? fmtTime(lastV.ts) : "--:--:--";
+
+        document.getElementById("kpiCurr").textContent = lastC ? lastC.v.toFixed(2) : "--";
+        document.getElementById("kpiCurrTime").textContent = lastC ? fmtTime(lastC.ts) : "--:--:--";
+
+        document.getElementById("kpiFreq").textContent = lastF ? lastF.v.toFixed(1) : "--";
+        document.getElementById("kpiFreqTime").textContent = lastF ? fmtTime(lastF.ts) : "--:--:--";
 
         powerChart.data.labels = pPts.map(x => fmtTime(x.ts).slice(0, 5));
         powerChart.data.datasets[0].data = pPts.map(x => x.v);
@@ -412,20 +578,75 @@
         envChart.data.datasets[1].data = winRows.map(r => pickNum(r.data, HUM_KEYS));
         envChart.update();
 
-        const buckets = new Array(12).fill(0);
-        const counts = new Array(12).fill(0);
-        rows.filter(r => r.ts >= dayStartSec).forEach(r => {
-          const w = pickNum(r.data, POWER_KEYS);
-          if (w === null) return;
-          const idx = Math.floor(new Date(r.ts * 1000).getHours() / 2);
-          buckets[idx] += w;
-          counts[idx] += 1;
-        });
-        hourlyChart.data.datasets[0].data = buckets.map((sum, i) =>
-          counts[i] ? Number(((sum / counts[i]) * 2 / 1000).toFixed(3)) : 0
-        );
-        hourlyChart.update();
+        // Cộng dồn điện năng theo từng ngày (reset tự nhiên theo ngày mới)
+        const byDay = new Map();
+        let prevEnergy = null;
 
+        rows.forEach(r => {
+          const key = dayKeyFromTs(r.ts);
+          if (!byDay.has(key)) {
+            byDay.set(key, {
+              deltaKwh: 0,
+              powerSum: 0,
+              powerCount: 0,
+              minTs: r.ts,
+              maxTs: r.ts,
+              lastTs: r.ts
+            });
+          }
+          const item = byDay.get(key);
+          item.minTs = Math.min(item.minTs, r.ts);
+          item.maxTs = Math.max(item.maxTs, r.ts);
+          item.lastTs = r.ts;
+
+          const ek = pickNum(r.data, ENERGY_KEYS);
+          if (ek !== null) {
+            if (prevEnergy !== null) {
+              const diff = ek - prevEnergy;
+              if (diff >= 0) item.deltaKwh += diff;
+            }
+            prevEnergy = ek;
+          }
+
+          const pw = pickNum(r.data, POWER_KEYS);
+          if (pw !== null) {
+            item.powerSum += pw;
+            item.powerCount += 1;
+          }
+        });
+
+        const dayEntries = Array.from(byDay.entries()).map(([label, it]) => {
+          let kwh = it.deltaKwh;
+          if (kwh <= 0 && it.powerCount > 0) {
+            const spanHours = Math.max((it.maxTs - it.minTs) / 3600, 0.25);
+            kwh = ((it.powerSum / it.powerCount) * spanHours) / 1000;
+          }
+          return { label, kwh: Number(kwh.toFixed(3)), lastTs: it.lastTs };
+        });
+
+        const todayKey = dayKeyFromTs(nowSec);
+        const prevEntries = dayEntries.filter(d => d.label !== todayKey);
+        const prevAvg = prevEntries.length
+          ? prevEntries.reduce((s, d) => s + d.kwh, 0) / prevEntries.length
+          : 0;
+
+        dailyChart.data.labels = dayEntries.map(d => (d.label === todayKey ? `${d.label} (Nay)` : d.label));
+        dailyChart.data.datasets[0].data = dayEntries.map(d => d.kwh);
+        dailyChart.data.datasets[0].backgroundColor = dayEntries.map(d =>
+          d.label === todayKey ? "#f4c430" : "#4b5563"
+        );
+        dailyChart.data.datasets[1].data = dayEntries.map(() => Number(prevAvg.toFixed(3)));
+        dailyChart.update();
+
+        const todayEntry = dayEntries.find(d => d.label === todayKey);
+        const dayKwh = todayEntry ? todayEntry.kwh : 0;
+
+        document.getElementById("kpiEnergyToday").textContent = dayKwh.toFixed(3);
+        document.getElementById("kpiEnergyTime").textContent = todayEntry
+          ? fmtTime(todayEntry.lastTs)
+          : fmtTime(dayStartSec);
+
+        updateCostTable(dayKwh);
         setStatus(`${winRows.length} mẫu`, "status-ok");
       } catch (err) {
         console.error(err);
