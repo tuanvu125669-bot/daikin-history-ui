@@ -1,0 +1,172 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daikin AC History - theo-d-b1aa8</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 16px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+    button, select { background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+    button.active { background: #0284c7; border-color: #38bdf8; }
+    .card { background: #1e293b; border-radius: 10px; padding: 12px; max-width: 1100px; }
+    .meta { font-size: 13px; color: #94a3b8; margin-left: auto; }
+    canvas { width: 100% !important; height: 420px !important; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button data-range="6h" class="active">6h</button>
+    <button data-range="24h">24h</button>
+    <button data-range="7d">7d</button>
+    <button data-range="60d">Chu kỳ 60d</button>
+    <select id="metricSelect">
+      <option value="power">Công suất (W)</option>
+      <option value="temp">Nhiệt độ SHT41 (°C)</option>
+      <option value="energy">Điện năng tích lũy (kWh)</option>
+    </select>
+    <button id="reloadBtn">Tải lại</button>
+    <span class="meta" id="statusText">Đang tải...</span>
+  </div>
+  <div class="card">
+    <canvas id="historyChart"></canvas>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, get, query, orderByKey, startAt } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDlqSOakgq6mrwufGGJSm09VM_zDVkSNdY",
+      authDomain: "theo-d-b1aa8.firebaseapp.com",
+      databaseURL: "https://theo-d-b1aa8-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "theo-d-b1aa8"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const ctx = document.getElementById("historyChart").getContext("2d");
+    const statusEl = document.getElementById("statusText");
+    const metricSelect = document.getElementById("metricSelect");
+
+    let currentRange = "6h";
+    let rawPoints = [];
+
+    const chart = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: [],
+        datasets: [{
+          label: "Công suất (W)",
+          data: [],
+          borderColor: "#38bdf8",
+          backgroundColor: "rgba(56, 189, 248, 0.15)",
+          borderWidth: 2,
+          pointRadius: 0,
+          tension: 0.2,
+          fill: true
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        interaction: { mode: "index", intersect: false },
+        scales: {
+          x: { ticks: { color: "#94a3b8", maxTicksLimit: 12 }, grid: { color: "#334155" } },
+          y: { ticks: { color: "#94a3b8" }, grid: { color: "#334155" } }
+        },
+        plugins: { legend: { labels: { color: "#e2e8f0" } } }
+      }
+    });
+
+    function extractValue(item, metric) {
+      if (!item || typeof item !== "object") return null;
+      if (metric === "power") return Number(item.power ?? item.w ?? item.pzem_power ?? NaN);
+      if (metric === "temp") return Number(item.temp ?? item.temperature ?? item.sht41_temp ?? NaN);
+      return Number(item.energy ?? item.kwh ?? item.pzem_energy ?? NaN);
+    }
+
+    function downsample(points, maxPoints = 600) {
+      if (points.length <= maxPoints) return points;
+      const step = Math.ceil(points.length / maxPoints);
+      const out = [];
+      for (let i = 0; i < points.length; i += step) out.push(points[i]);
+      return out;
+    }
+
+    function renderChart() {
+      const metric = metricSelect.value;
+      const labelsMap = {
+        power: "Công suất (W)",
+        temp: "Nhiệt độ SHT41 (°C)",
+        energy: "Điện năng tích lũy (kWh)"
+      };
+      const sampled = downsample(rawPoints);
+      chart.data.labels = sampled.map(p => new Date(p.ts * 1000).toLocaleString("vi-VN", { hour12: false }));
+      chart.data.datasets[0].label = labelsMap[metric];
+      chart.data.datasets[0].data = sampled.map(p => {
+        const v = extractValue(p.data, metric);
+        return Number.isFinite(v) ? v : null;
+      });
+      chart.update();
+    }
+
+    async function loadHistory() {
+      statusEl.textContent = "Đang đọc /daikin/history...";
+      const nowSec = Math.floor(Date.now() / 1000);
+      const rangeSec = { "6h": 6 * 3600, "24h": 24 * 3600, "7d": 7 * 86400, "60d": 60 * 86400 }[currentRange];
+
+      let minTs = nowSec - rangeSec;
+      if (currentRange === "60d") {
+        const metaSnap = await get(ref(db, "daikin/history_meta/start_ts"));
+        if (metaSnap.exists() && Number(metaSnap.val()) > 1700000000) {
+          minTs = Math.max(minTs, Number(metaSnap.val()));
+        }
+      }
+
+      const histQuery = query(
+        ref(db, "daikin/history"),
+        orderByKey(),
+        startAt(String(minTs))
+      );
+
+      const snap = await get(histQuery);
+      rawPoints = [];
+      if (snap.exists()) {
+        snap.forEach(child => {
+          const ts = Number(child.key);
+          if (Number.isFinite(ts)) {
+            rawPoints.push({ ts, data: child.val() });
+          }
+        });
+        rawPoints.sort((a, b) => a.ts - b.ts);
+      }
+
+      statusEl.textContent = `${rawPoints.length} mẫu (từ ${new Date(minTs * 1000).toLocaleString("vi-VN", { hour12: false })})`;
+      renderChart();
+    }
+
+    document.querySelectorAll("button[data-range]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("button[data-range]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentRange = btn.dataset.range;
+        loadHistory().catch(err => { statusEl.textContent = `Lỗi: ${err.message}`; });
+      });
+    });
+
+    metricSelect.addEventListener("change", renderChart);
+    document.getElementById("reloadBtn").addEventListener("click", () => {
+      loadHistory().catch(err => { statusEl.textContent = `Lỗi: ${err.message}`; });
+    });
+
+    loadHistory().catch(err => {
+      statusEl.textContent = `Lỗi: ${err.message}`;
+    });
+  </script>
+</body>
+</html>
